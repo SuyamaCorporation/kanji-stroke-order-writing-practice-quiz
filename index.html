@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>漢字 筆順練習・確認クイズ（JLPT N5〜N1）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-3xl mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-center text-red-700 mb-2">漢字 画数クイズ</h1>
+    <p class="text-center text-gray-500 mb-8">JLPT N5〜N1 漢字の画数を答えよう</p>
+
+    <div class="flex gap-4 mb-6">
+      <button id="quizTab" aria-label="クイズモードを表示"
+        class="tab-btn flex-1 bg-red-600 text-white py-2 rounded-lg font-bold">クイズ</button>
+      <button id="refTab" aria-label="リファレンスを表示"
+        class="tab-btn flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-bold hover:bg-gray-300">リファレンス</button>
+    </div>
+
+    <div id="quizPanel">
+      <div class="bg-white rounded-xl shadow p-8 mb-6 text-center">
+        <div class="flex justify-between items-center mb-4">
+          <span id="levelBadge" class="text-xs px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-bold"></span>
+          <span id="scoreDisplay" class="text-sm text-gray-500"></span>
+          <span id="questionNum" class="text-sm text-gray-400"></span>
+        </div>
+        <p class="text-9xl font-bold text-gray-800 mb-4" id="kanjiDisplay"></p>
+        <p class="text-lg text-gray-500 mb-6">この漢字の総画数は何画？</p>
+        <div id="choiceButtons" class="grid grid-cols-4 gap-3 mb-4"></div>
+        <div id="feedback" class="hidden mt-4 p-4 rounded-lg text-lg font-bold"></div>
+        <div id="answerCard" class="hidden mt-4 bg-gray-50 rounded-lg p-4 text-sm text-left"></div>
+      </div>
+      <div class="flex justify-between items-center">
+        <button id="nextBtn" aria-label="次の問題へ" class="hidden bg-red-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-red-700 transition">次の問題 →</button>
+        <button id="restartBtn" aria-label="クイズをリスタートする" class="hidden bg-gray-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-gray-600 transition">リスタート</button>
+      </div>
+    </div>
+
+    <div id="refPanel" class="hidden">
+      <div class="mb-4 flex gap-2 flex-wrap">
+        <button class="level-filter px-3 py-1 rounded-full text-sm bg-gray-200 hover:bg-blue-100 font-semibold" data-level="all" aria-label="全レベルを表示">全</button>
+        <button class="level-filter px-3 py-1 rounded-full text-sm bg-gray-200 hover:bg-blue-100 font-semibold" data-level="N5" aria-label="N5を表示">N5</button>
+        <button class="level-filter px-3 py-1 rounded-full text-sm bg-gray-200 hover:bg-blue-100 font-semibold" data-level="N4" aria-label="N4を表示">N4</button>
+        <button class="level-filter px-3 py-1 rounded-full text-sm bg-gray-200 hover:bg-blue-100 font-semibold" data-level="N3" aria-label="N3を表示">N3</button>
+      </div>
+      <div id="refGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
+    </div>
+  </div>
+
+  <script>
+    const KANJI = [
+      { k:'山', strokes:3, on:'サン', kun:'やま', level:'N5' },
+      { k:'川', strokes:3, on:'セン', kun:'かわ', level:'N5' },
+      { k:'火', strokes:4, on:'カ', kun:'ひ', level:'N5' },
+      { k:'水', strokes:4, on:'スイ', kun:'みず', level:'N5' },
+      { k:'木', strokes:4, on:'モク', kun:'き', level:'N5' },
+      { k:'金', strokes:8, on:'キン', kun:'かね', level:'N5' },
+      { k:'土', strokes:3, on:'ド', kun:'つち', level:'N5' },
+      { k:'日', strokes:4, on:'ニチ', kun:'ひ', level:'N5' },
+      { k:'月', strokes:4, on:'ゲツ', kun:'つき', level:'N5' },
+      { k:'年', strokes:6, on:'ネン', kun:'とし', level:'N5' },
+      { k:'人', strokes:2, on:'ジン', kun:'ひと', level:'N5' },
+      { k:'口', strokes:3, on:'コウ', kun:'くち', level:'N5' },
+      { k:'車', strokes:7, on:'シャ', kun:'くるま', level:'N5' },
+      { k:'道', strokes:12, on:'ドウ', kun:'みち', level:'N4' },
+      { k:'学', strokes:8, on:'ガク', kun:'まな', level:'N5' },
+      { k:'校', strokes:10, on:'コウ', kun:'-', level:'N5' },
+      { k:'友', strokes:4, on:'ユウ', kun:'とも', level:'N5' },
+      { k:'先', strokes:6, on:'セン', kun:'さき', level:'N5' },
+      { k:'生', strokes:5, on:'セイ', kun:'いき', level:'N5' },
+      { k:'男', strokes:7, on:'ダン', kun:'おとこ', level:'N5' },
+      { k:'女', strokes:3, on:'ジョ', kun:'おんな', level:'N5' },
+      { k:'子', strokes:3, on:'シ', kun:'こ', level:'N5' },
+      { k:'父', strokes:4, on:'フ', kun:'ちち', level:'N5' },
+      { k:'母', strokes:5, on:'ボ', kun:'はは', level:'N5' },
+      { k:'語', strokes:14, on:'ゴ', kun:'かたる', level:'N5' },
+      { k:'国', strokes:8, on:'コク', kun:'くに', level:'N5' },
+      { k:'行', strokes:6, on:'コウ', kun:'いく', level:'N5' },
+      { k:'来', strokes:7, on:'ライ', kun:'くる', level:'N5' },
+      { k:'見', strokes:7, on:'ケン', kun:'みる', level:'N5' },
+      { k:'書', strokes:10, on:'ショ', kun:'かく', level:'N5' },
+    ];
+
+    let currentIdx = 0;
+    let shuffled = [];
+    let correct = 0;
+    let total = 0;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function makeChoices(correct, all) {
+      const pool = [...new Set(all.map(k => k.strokes))].filter(s => s !== correct);
+      const wrong = shuffle(pool).slice(0, 3);
+      return shuffle([correct, ...wrong]);
+    }
+
+    function renderQuestion() {
+      const item = shuffled[currentIdx];
+      document.getElementById('kanjiDisplay').textContent = item.k;
+      document.getElementById('levelBadge').textContent = item.level;
+      document.getElementById('questionNum').textContent = (currentIdx + 1) + ' / ' + shuffled.length;
+      document.getElementById('scoreDisplay').textContent = '正解: ' + correct + ' / ' + total;
+      document.getElementById('feedback').className = 'hidden mt-4 p-4 rounded-lg text-lg font-bold';
+      document.getElementById('answerCard').className = 'hidden mt-4 bg-gray-50 rounded-lg p-4 text-sm text-left';
+      document.getElementById('nextBtn').classList.add('hidden');
+
+      const choices = makeChoices(item.strokes, KANJI);
+      const container = document.getElementById('choiceButtons');
+      container.innerHTML = '';
+      choices.forEach(c => {
+        const btn = document.createElement('button');
+        btn.textContent = c + '画';
+        btn.setAttribute('aria-label', c + '画を選択');
+        btn.className = 'bg-gray-100 text-gray-800 py-3 rounded-xl text-lg font-bold hover:bg-blue-100 transition';
+        btn.addEventListener('click', () => onChoice(c, btn));
+        container.appendChild(btn);
+      });
+    }
+
+    function onChoice(val, btn) {
+      const item = shuffled[currentIdx];
+      total++;
+      const fb = document.getElementById('feedback');
+      const ac = document.getElementById('answerCard');
+      fb.classList.remove('hidden');
+      if (val === item.strokes) {
+        correct++;
+        fb.className = 'mt-4 p-4 rounded-lg text-lg font-bold bg-green-100 text-green-800';
+        fb.textContent = '✓ 正解！';
+      } else {
+        fb.className = 'mt-4 p-4 rounded-lg text-lg font-bold bg-red-100 text-red-800';
+        fb.textContent = '✗ 不正解。正解は ' + item.strokes + '画 です';
+      }
+      ac.classList.remove('hidden');
+      ac.innerHTML = '';
+      const info = document.createElement('div');
+      info.className = 'space-y-1';
+      [
+        ['漢字', item.k],
+        ['総画数', item.strokes + '画'],
+        ['音読み', item.on],
+        ['訓読み', item.kun],
+        ['JLPTレベル', item.level]
+      ].forEach(([label, value]) => {
+        const row = document.createElement('div');
+        row.className = 'flex gap-2';
+        const l = document.createElement('span');
+        l.className = 'text-gray-500 w-24';
+        l.textContent = label + ':';
+        const v = document.createElement('span');
+        v.className = 'font-semibold text-gray-700';
+        v.textContent = value;
+        row.appendChild(l); row.appendChild(v);
+        info.appendChild(row);
+      });
+      ac.appendChild(info);
+
+      Array.from(document.getElementById('choiceButtons').children).forEach(b => {
+        b.disabled = true;
+        b.className = 'py-3 rounded-xl text-lg font-bold ' +
+          (parseInt(b.textContent) === item.strokes ? 'bg-green-200 text-green-800' : 'bg-gray-100 text-gray-400');
+      });
+
+      document.getElementById('scoreDisplay').textContent = '正解: ' + correct + ' / ' + total;
+      if (currentIdx + 1 < shuffled.length) {
+        document.getElementById('nextBtn').classList.remove('hidden');
+      } else {
+        document.getElementById('restartBtn').classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      currentIdx++;
+      document.getElementById('nextBtn').classList.add('hidden');
+      renderQuestion();
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      shuffled = shuffle(KANJI);
+      currentIdx = 0; correct = 0; total = 0;
+      document.getElementById('restartBtn').classList.add('hidden');
+      renderQuestion();
+    });
+
+    function renderRef(filter) {
+      const grid = document.getElementById('refGrid');
+      grid.innerHTML = '';
+      KANJI.filter(k => filter === 'all' || k.level === filter).forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl shadow p-4 text-center';
+        const k = document.createElement('p');
+        k.className = 'text-5xl font-bold text-gray-800 mb-2';
+        k.textContent = item.k;
+        const level = document.createElement('span');
+        level.className = 'text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold';
+        level.textContent = item.level;
+        const details = document.createElement('div');
+        details.className = 'mt-2 text-xs text-gray-500 space-y-1';
+        [['画数', item.strokes + '画'], ['音', item.on], ['訓', item.kun]].forEach(([l, v]) => {
+          const row = document.createElement('div');
+          row.className = 'flex justify-between';
+          const ld = document.createElement('span'); ld.textContent = l;
+          const vd = document.createElement('span'); vd.className = 'font-semibold text-gray-700'; vd.textContent = v;
+          row.appendChild(ld); row.appendChild(vd);
+          details.appendChild(row);
+        });
+        card.appendChild(k); card.appendChild(level); card.appendChild(details);
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById('quizTab').addEventListener('click', () => {
+      document.getElementById('quizPanel').classList.remove('hidden');
+      document.getElementById('refPanel').classList.add('hidden');
+      document.getElementById('quizTab').className = 'tab-btn flex-1 bg-red-600 text-white py-2 rounded-lg font-bold';
+      document.getElementById('refTab').className = 'tab-btn flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-bold hover:bg-gray-300';
+    });
+
+    document.getElementById('refTab').addEventListener('click', () => {
+      document.getElementById('refPanel').classList.remove('hidden');
+      document.getElementById('quizPanel').classList.add('hidden');
+      document.getElementById('refTab').className = 'tab-btn flex-1 bg-red-600 text-white py-2 rounded-lg font-bold';
+      document.getElementById('quizTab').className = 'tab-btn flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-bold hover:bg-gray-300';
+      renderRef('all');
+    });
+
+    document.querySelectorAll('.level-filter').forEach(btn => {
+      btn.addEventListener('click', () => renderRef(btn.dataset.level));
+    });
+
+    shuffled = shuffle(KANJI);
+    renderQuestion();
+  </script>
+</body>
+</html>
